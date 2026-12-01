@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../core/di/AppContext';
 import { importSeedProgram } from '../../core/db/seed';
 import { Day } from '../../core/models/entities';
@@ -24,6 +25,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'DaysHome'>;
 
 export function DaysHomeScreen({ navigation }: Props) {
   const { container, colors } = useApp();
+  const insets = useSafeAreaInsets();
   const [days, setDays] = useState<Day[]>([]);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
@@ -192,6 +194,7 @@ export function DaysHomeScreen({ navigation }: Props) {
           data={days}
           keyExtractor={(item) => item.id}
           ItemSeparatorComponent={Divider}
+          contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}
           renderItem={({ item, index }) => {
             const isToday = item.weekday === todayWeekday;
             return (

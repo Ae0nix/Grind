@@ -150,15 +150,19 @@ export function ExerciseBlock({
           return (
             <Pressable
               key={entry.id}
-              onPress={() =>
-                onOpenSetEditor({
-                  variantId,
-                  displayName,
-                  date: entry.date,
-                  initialSets: entry.sets,
-                  lastEntrySets: mostRecentSets,
-                  existingEntryId: entry.id,
-                })
+              disabled={!isToday}
+              onPress={
+                isToday
+                  ? () =>
+                      onOpenSetEditor({
+                        variantId,
+                        displayName,
+                        date: entry.date,
+                        initialSets: entry.sets,
+                        lastEntrySets: mostRecentSets,
+                        existingEntryId: entry.id,
+                      })
+                  : undefined
               }
               style={styles.historyRow}
             >

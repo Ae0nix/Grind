@@ -58,12 +58,32 @@ export function AddVariantModal({
   return (
     <KeyboardAwareSheet visible={visible} onClose={onClose}>
       <View style={styles.header}>
-            <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-              {strings.exercises.addVariantPageTitle}
-            </Text>
-            <Pressable onPress={onClose} hitSlop={8}>
+            <Pressable
+              onPress={onClose}
+              style={styles.headerActionLeft}
+              hitSlop={8}
+            >
               <Text style={[typography.body, { color: colors.textSecondary }]}>
                 {strings.common.cancel}
+              </Text>
+            </Pressable>
+            <Text
+              style={[
+                typography.bodyStrong,
+                { color: colors.textPrimary, flex: 1, textAlign: 'center' },
+              ]}
+              numberOfLines={1}
+            >
+              {strings.exercises.addVariantPageTitle}
+            </Text>
+            <Pressable
+              onPress={handleSave}
+              disabled={saving}
+              style={[styles.headerAction, { opacity: saving ? 0.6 : 1 }]}
+              hitSlop={8}
+            >
+              <Text style={[typography.bodyStrong, { color: colors.accent }]}>
+                {strings.common.save}
               </Text>
             </Pressable>
           </View>
@@ -94,18 +114,6 @@ export function AddVariantModal({
                 { color: colors.textPrimary, borderColor: colors.border },
               ]}
             />
-            <Pressable
-              onPress={handleSave}
-              disabled={saving}
-              style={[
-                styles.saveBtn,
-                { backgroundColor: colors.accent, opacity: saving ? 0.6 : 1 },
-              ]}
-            >
-              <Text style={[typography.bodyStrong, { color: colors.accentText }]}>
-                {strings.common.save}
-              </Text>
-            </Pressable>
           </View>
     </KeyboardAwareSheet>
   );
@@ -114,10 +122,19 @@ export function AddVariantModal({
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
     minHeight: 52,
+  },
+  headerActionLeft: {
+    minHeight: spacing.minTouchTarget,
+    justifyContent: 'center',
+    paddingRight: spacing.md,
+  },
+  headerAction: {
+    minHeight: spacing.minTouchTarget,
+    justifyContent: 'center',
+    paddingLeft: spacing.md,
   },
   body: {
     padding: spacing.lg,

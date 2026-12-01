@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../core/di/AppContext';
 import { LogEntry, SetRecord } from '../../core/models/entities';
 import { RootStackParamList } from '../../navigation/types';
@@ -34,6 +35,7 @@ interface ActiveSetEditorState {
 export function DayDetailScreen({ route, navigation }: Props) {
   const { dayId, dayTitle } = route.params;
   const { container, colors } = useApp();
+  const insets = useSafeAreaInsets();
 
   const [blocks, setBlocks] = useState<ExercisePageData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -144,6 +146,7 @@ export function DayDetailScreen({ route, navigation }: Props) {
         data={blocks}
         keyExtractor={(item) => item.exercise.id}
         ItemSeparatorComponent={Divider}
+        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
             <Text style={[typography.body, { color: colors.textMuted }]}>

@@ -89,12 +89,32 @@ export function DayEditorModal({
   return (
     <KeyboardAwareSheet visible={visible} onClose={onClose}>
       <View style={styles.header}>
-            <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-              {day ? strings.days.editDayTitle : strings.days.newDayTitle}
-            </Text>
-            <Pressable onPress={onClose} hitSlop={8}>
+            <Pressable
+              onPress={onClose}
+              style={styles.headerActionLeft}
+              hitSlop={8}
+            >
               <Text style={[typography.body, { color: colors.textSecondary }]}>
                 {strings.common.cancel}
+              </Text>
+            </Pressable>
+            <Text
+              style={[
+                typography.bodyStrong,
+                { color: colors.textPrimary, flex: 1, textAlign: 'center' },
+              ]}
+              numberOfLines={1}
+            >
+              {day ? strings.days.editDayTitle : strings.days.newDayTitle}
+            </Text>
+            <Pressable
+              onPress={handleSave}
+              disabled={saving}
+              style={[styles.headerAction, { opacity: saving ? 0.6 : 1 }]}
+              hitSlop={8}
+            >
+              <Text style={[typography.bodyStrong, { color: colors.accent }]}>
+                {strings.common.save}
               </Text>
             </Pressable>
           </View>
@@ -186,32 +206,15 @@ export function DayEditorModal({
               })}
             </View>
 
-            <View style={styles.footer}>
-              {day && onDelete ? (
+            {day && onDelete && (
+              <View style={styles.footer}>
                 <Pressable onPress={handleDelete} style={styles.deleteBtn}>
                   <Text style={[typography.body, { color: colors.danger }]}>
                     {strings.common.delete}
                   </Text>
                 </Pressable>
-              ) : (
-                <View />
-              )}
-
-              <Pressable
-                onPress={handleSave}
-                disabled={saving}
-                style={[
-                  styles.saveBtn,
-                  { backgroundColor: colors.accent, opacity: saving ? 0.6 : 1 },
-                ]}
-              >
-                <Text
-                  style={[typography.bodyStrong, { color: colors.accentText }]}
-                >
-                  {strings.common.save}
-                </Text>
-              </Pressable>
-            </View>
+              </View>
+            )}
           </View>
     </KeyboardAwareSheet>
   );
@@ -220,10 +223,19 @@ export function DayEditorModal({
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
     minHeight: 52,
+  },
+  headerActionLeft: {
+    minHeight: spacing.minTouchTarget,
+    justifyContent: 'center',
+    paddingRight: spacing.md,
+  },
+  headerAction: {
+    minHeight: spacing.minTouchTarget,
+    justifyContent: 'center',
+    paddingLeft: spacing.md,
   },
   body: {
     padding: spacing.lg,

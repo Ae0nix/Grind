@@ -347,32 +347,18 @@ export function SetEditorModal({
             </Pressable>
           </ScrollView>
 
-          <Divider />
-
-          <View style={styles.footer}>
-            {isExistingEntry && onDelete ? (
-              <Pressable onPress={handleDelete} style={styles.deleteBtn}>
-                <Text style={[typography.body, { color: colors.danger }]}>
-                  {strings.common.delete}
-                </Text>
-              </Pressable>
-            ) : (
-              <View />
-            )}
-
-            <Pressable
-              onPress={handleSave}
-              disabled={saving}
-              style={[
-                styles.saveBtn,
-                { backgroundColor: colors.accent, opacity: saving ? 0.6 : 1 },
-              ]}
-            >
-              <Text style={[typography.bodyStrong, { color: colors.accentText }]}>
-                {strings.common.save}
-              </Text>
-            </Pressable>
-          </View>
+          {isExistingEntry && onDelete && (
+            <>
+              <Divider />
+              <View style={styles.footer}>
+                <Pressable onPress={handleDelete} style={styles.deleteBtn}>
+                  <Text style={[typography.body, { color: colors.danger }]}>
+                    {strings.common.delete}
+                  </Text>
+                </Pressable>
+              </View>
+            </>
+          )}
     </KeyboardAwareSheet>
   );
 }

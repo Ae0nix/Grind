@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../core/di/AppContext';
 import { MAX_VARIANTS_PER_EXERCISE } from '../../core/domain/variantService';
 import { Variant } from '../../core/models/entities';
@@ -23,6 +24,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ExerciseEdit'>;
 export function ExerciseEditScreen({ route, navigation }: Props) {
   const { dayId, exerciseId } = route.params;
   const { container, colors } = useApp();
+  const insets = useSafeAreaInsets();
 
   const [name, setName] = useState('');
   const [targetSets, setTargetSets] = useState('3');
@@ -153,7 +155,10 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: insets.bottom + spacing.lg },
+      ]}
       keyboardShouldPersistTaps="handled"
     >
       <Text style={[typography.small, { color: colors.textMuted }]}>

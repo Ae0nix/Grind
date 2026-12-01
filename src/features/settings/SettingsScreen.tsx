@@ -11,6 +11,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../core/di/AppContext';
 import { importSeedProgram } from '../../core/db/seed';
 import { ThemePreference } from '../../core/models/entities';
@@ -24,6 +25,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
 export function SettingsScreen({ navigation }: Props) {
   const { container, colors, themePreference, setThemePreference } = useApp();
+  const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
 
   React.useLayoutEffect(() => {
@@ -151,6 +153,7 @@ export function SettingsScreen({ navigation }: Props) {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}
     >
       <View style={styles.section}>
         <Text style={[typography.small, { color: colors.textMuted }]}>
