@@ -120,6 +120,12 @@ class InMemoryStore
     );
   }
 
+  async listActiveSince(fromDate: string): Promise<LogEntry[]> {
+    return [...this.logs.values()].filter(
+      (l) => l.deletedAt === null && l.date >= fromDate
+    );
+  }
+
   async getMostRecentForExercise(exerciseId: string): Promise<LogEntry | null> {
     const sorted = [...this.logs.values()]
       .filter((l) => l.exerciseId === exerciseId && l.deletedAt === null)
@@ -432,5 +438,22 @@ describe('Domain Services', () => {
     await expect(
       backupService.importBackup(JSON.stringify({ schemaVersion: 99 }))
     ).rejects.toThrow(InvalidBackupError);
+  });
+
+  it('aggregates log entries per date for the activity heatmap', async () => {
+    const day = await dayService.createDay({ title: 'Lun', subtitle: '', weekday: 1 });
+    const ex1 = await exerciseService.createExercise({
+      dayId: day.id, name: 'A', targetSets: 3, targetRepsMin: 8, targetRepsMax: 10, notes: '',
+    });
+    const ex2 = await exerciseService.createExercise({
+      dayId: day.id, name: 'B', targetSets: 3, targetRepsMin: 8, targetRepsMax: 10, notes: '',
+    });
+    const sets = [{ weightKg: 20, reps: 10 }, { weightKg: 20, reps: 9 }];
+    await logService.saveEntry({ exerciseId: ex1.id, variantId: null, date: '2026-12-01', sets });
+    await logService.saveEntry({ exerciseId: ex2.id, variantId: null, date: '2026-12-01', sets });
+    await logService.saveEntry({ exerciseId: ex1.id, variantId: null, date: '2026-11-01', sets });
+
+    const activity = await logService.getActivitySince('2026-11-15');
+    expect(activity).toEqual([{ date: '2026-12-01', exercises: 2, sets: 4 }]);
   });
 });

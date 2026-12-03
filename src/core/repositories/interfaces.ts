@@ -38,6 +38,8 @@ export interface LogRepository {
     date: string
   ): Promise<LogEntry | null>;
   getMostRecentForExercise(exerciseId: string): Promise<LogEntry | null>;
+  /** Tutte le registrazioni attive con data >= fromDate (YYYY-MM-DD). */
+  listActiveSince(fromDate: string): Promise<LogEntry[]>;
   save(entry: LogEntry): Promise<void>;
   softDelete(id: string, deletedAt: string): Promise<void>;
   softDeleteByVariant(variantId: string, deletedAt: string): Promise<void>;

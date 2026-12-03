@@ -15,7 +15,8 @@ export const strings = {
     error: 'Errore',
   },
   days: {
-    screenTitle: 'Scheda',
+    screenTitle: 'Grind',
+    planSection: 'La tua scheda',
     addDay: '+ Giorno',
     emptyTitle: 'Nessun giorno nella scheda',
     emptyHint: 'Aggiungi un giorno oppure importa la scheda iniziale.',
@@ -33,6 +34,21 @@ export const strings = {
       'Vuoi eliminare questo giorno e i suoi esercizi dalla vista?',
     reorderMode: 'Riordina',
     reorderDone: 'Fine',
+  },
+  heatmap: {
+    title: 'Attività',
+    thisWeek: 'Settimana',
+    thisMonth: 'Mese',
+    streak: 'Streak',
+    streakUnit: (n: number) => (n === 1 ? 'sett.' : 'sett.'),
+    less: 'Meno',
+    more: 'Più',
+    emptyCell: 'Riposo',
+    cellSummary: (sets: number, exercises: number) =>
+      `${exercises} ${exercises === 1 ? 'esercizio' : 'esercizi'} · ${sets} ${
+        sets === 1 ? 'serie' : 'serie'
+      }`,
+    hint: 'Tocca un quadratino per i dettagli',
   },
   exercises: {
     addExercise: '+ Esercizio',

@@ -9,6 +9,7 @@ export interface ThemeColors {
   accentText: string;
   danger: string;
   highlightBg: string;
+  heat: [string, string, string, string, string];
 }
 
 export const lightColors: ThemeColors = {
@@ -22,6 +23,7 @@ export const lightColors: ThemeColors = {
   accentText: '#FFFFFF',
   danger: '#B3261E',
   highlightBg: '#F0F4F8',
+  heat: ['#E9EDF1', '#BCD2E6', '#82A9CC', '#4A7DAA', '#1F4E78'],
 };
 
 export const darkColors: ThemeColors = {
@@ -35,6 +37,7 @@ export const darkColors: ThemeColors = {
   accentText: '#111111',
   danger: '#F28B82',
   highlightBg: '#1C252E',
+  heat: ['#202020', '#1F3446', '#2D5880', '#4A82B5', '#6BA4D9'],
 };
 
 export const typography = {

@@ -341,6 +341,16 @@ export class LocalSqliteLogRepository implements LogRepository {
     return row ? mapLogRow(row) : null;
   }
 
+  async listActiveSince(fromDate: string): Promise<LogEntry[]> {
+    const rows = await this.db.getAllAsync<LogEntryRow>(
+      `SELECT * FROM log_entries
+       WHERE date >= ? AND deleted_at IS NULL
+       ORDER BY date ASC`,
+      fromDate
+    );
+    return rows.map(mapLogRow);
+  }
+
   async save(entry: LogEntry): Promise<void> {
     await this.db.runAsync(
       `INSERT OR REPLACE INTO log_entries

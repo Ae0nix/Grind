@@ -65,3 +65,24 @@ export function getWeekdayLabel(weekday: number | null): string | null {
   if (weekday === null) return null;
   return WEEKDAYS_IT.find((w) => w.value === weekday)?.label ?? null;
 }
+
+export function parseIsoDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export function addDaysIso(iso: string, days: number): string {
+  const d = parseIsoDate(iso);
+  d.setDate(d.getDate() + days);
+  return getLocalIsoDate(d);
+}
+
+/** Lunedì della settimana che contiene la data (YYYY-MM-DD). */
+export function getWeekStartIso(iso: string): string {
+  const weekday = getLocalWeekday(parseIsoDate(iso));
+  return addDaysIso(iso, -(weekday - 1));
+}
+
+export function getMonthShortIt(monthIndex: number): string {
+  return MONTHS_IT[monthIndex] ?? '';
+}

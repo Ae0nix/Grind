@@ -8,6 +8,13 @@ export interface LastUsedVariantInfo {
   slot: VariantSlot;
 }
 
+/** Riepilogo di un giorno di allenamento (usato dalla heatmap). */
+export interface DayActivity {
+  date: string;
+  exercises: number;
+  sets: number;
+}
+
 export function formatWeightKg(weightKg: number): string {
   const rounded = Math.round(weightKg * 10) / 10;
   return String(rounded).replace('.', ',');
@@ -83,6 +90,26 @@ export class LogService {
 
     await this.logRepo.save(entry);
     return entry;
+  }
+
+  /**
+   * Aggrega le registrazioni per data: un giorno con almeno una
+   * registrazione conta come giorno di allenamento.
+   */
+  async getActivitySince(fromDate: string): Promise<DayActivity[]> {
+    const entries = await this.logRepo.listActiveSince(fromDate);
+    const byDate = new Map<string, { exerciseIds: Set<string>; sets: number }>();
+    for (const e of entries) {
+      const acc = byDate.get(e.date) ?? { exerciseIds: new Set<string>(), sets: 0 };
+      acc.exerciseIds.add(e.exerciseId);
+      acc.sets += e.sets.length;
+      byDate.set(e.date, acc);
+    }
+    return [...byDate.entries()].map(([date, a]) => ({
+      date,
+      exercises: a.exerciseIds.size,
+      sets: a.sets,
+    }));
   }
 
   async deleteEntry(entryId: string): Promise<void> {

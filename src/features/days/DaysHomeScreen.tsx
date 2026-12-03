@@ -13,13 +13,22 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../core/di/AppContext';
 import { importSeedProgram } from '../../core/db/seed';
+import { getGridStartIso, toActivityMap } from '../../core/domain/heatmap';
+import { DayActivity } from '../../core/domain/logService';
 import { Day } from '../../core/models/entities';
 import { RootStackParamList } from '../../navigation/types';
-import { Divider } from '../../shared/components/Divider';
 import { strings } from '../../shared/strings/it';
 import { spacing, typography } from '../../shared/theme/tokens';
-import { getLocalWeekday } from '../../shared/utils/date';
+import {
+  getLocalIsoDate,
+  getLocalWeekday,
+  getWeekdayLabel,
+} from '../../shared/utils/date';
 import { DayEditorModal } from './DayEditorModal';
+import { WorkoutHeatmap } from './WorkoutHeatmap';
+
+// Settimane di storico caricate per le statistiche (streak). La griglia ne mostra meno.
+const ACTIVITY_WEEKS = 52;
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DaysHome'>;
 
@@ -27,6 +36,7 @@ export function DaysHomeScreen({ navigation }: Props) {
   const { container, colors } = useApp();
   const insets = useSafeAreaInsets();
   const [days, setDays] = useState<Day[]>([]);
+  const [activity, setActivity] = useState<DayActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
   const [reorderMode, setReorderMode] = useState(false);
@@ -34,11 +44,18 @@ export function DaysHomeScreen({ navigation }: Props) {
   const [editingDay, setEditingDay] = useState<Day | null>(null);
 
   const todayWeekday = getLocalWeekday();
+  const activityMap = React.useMemo(() => toActivityMap(activity), [activity]);
 
   const loadDays = useCallback(async () => {
     try {
-      const list = await container.dayService.listDays();
+      const [list, acts] = await Promise.all([
+        container.dayService.listDays(),
+        container.logService.getActivitySince(
+          getGridStartIso(getLocalIsoDate(), ACTIVITY_WEEKS)
+        ),
+      ]);
       setDays(list);
+      setActivity(acts);
     } finally {
       setLoading(false);
     }
@@ -53,6 +70,13 @@ export function DaysHomeScreen({ navigation }: Props) {
   React.useLayoutEffect(() => {
     navigation.setOptions({
       title: strings.days.screenTitle,
+      headerTitle: () => (
+        <Text style={[styles.brand, { color: colors.textPrimary }]}>
+          {strings.days.screenTitle.toUpperCase()}
+          <Text style={{ color: colors.accent }}>.</Text>
+        </Text>
+      ),
+      headerTitleAlign: 'left',
       headerRight: () => (
         <View style={styles.headerActions}>
           {days.length > 1 && (
@@ -193,10 +217,30 @@ export function DaysHomeScreen({ navigation }: Props) {
         <FlatList
           data={days}
           keyExtractor={(item) => item.id}
-          ItemSeparatorComponent={Divider}
-          contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}
+          ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+          contentContainerStyle={{
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.md,
+            paddingBottom: insets.bottom + spacing.lg,
+          }}
+          ListHeaderComponent={
+            <View>
+              <WorkoutHeatmap activity={activityMap} />
+              <Text
+                style={[
+                  styles.sectionLabel,
+                  { color: colors.textMuted },
+                ]}
+              >
+                {strings.days.planSection.toUpperCase()}
+              </Text>
+            </View>
+          }
           renderItem={({ item, index }) => {
             const isToday = item.weekday === todayWeekday;
+            const weekdayShort = item.weekday
+              ? getWeekdayLabel(item.weekday)?.slice(0, 3) ?? '–'
+              : '–';
             return (
               <Pressable
                 onPress={() => {
@@ -211,18 +255,46 @@ export function DaysHomeScreen({ navigation }: Props) {
                   setEditingDay(item);
                   setEditorVisible(true);
                 }}
-                style={[
-                  styles.dayRow,
-                  isToday && { backgroundColor: colors.highlightBg },
+                style={({ pressed }) => [
+                  styles.dayCard,
+                  {
+                    backgroundColor: isToday
+                      ? colors.highlightBg
+                      : colors.surface,
+                    borderColor: isToday ? colors.accent : colors.border,
+                    opacity: pressed ? 0.85 : 1,
+                  },
                 ]}
               >
+                <View
+                  style={[
+                    styles.badge,
+                    {
+                      backgroundColor: isToday
+                        ? colors.accent
+                        : colors.background,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.badgeText,
+                      {
+                        color: isToday
+                          ? colors.accentText
+                          : colors.textSecondary,
+                      },
+                    ]}
+                  >
+                    {weekdayShort.toUpperCase()}
+                  </Text>
+                </View>
+
                 <View style={styles.dayInfo}>
                   <View style={styles.dayTitleLine}>
                     <Text
-                      style={[
-                        typography.title,
-                        { color: colors.textPrimary },
-                      ]}
+                      style={[typography.title, { color: colors.textPrimary }]}
+                      numberOfLines={1}
                     >
                       {item.title}
                     </Text>
@@ -244,6 +316,7 @@ export function DaysHomeScreen({ navigation }: Props) {
                         typography.small,
                         { color: colors.textSecondary, marginTop: 2 },
                       ]}
+                      numberOfLines={1}
                     >
                       {item.subtitle}
                     </Text>
@@ -282,37 +355,44 @@ export function DaysHomeScreen({ navigation }: Props) {
                     </Pressable>
                   </View>
                 ) : (
-                  <Pressable
-                    onPress={() => {
-                      setEditingDay(item);
-                      setEditorVisible(true);
-                    }}
-                    style={styles.editDayBtn}
-                    hitSlop={8}
-                  >
-                    <Text style={[typography.small, { color: colors.textMuted }]}>
-                      {strings.common.edit}
+                  <View style={styles.cardRight}>
+                    <Pressable
+                      onPress={() => {
+                        setEditingDay(item);
+                        setEditorVisible(true);
+                      }}
+                      style={styles.editDayBtn}
+                      hitSlop={8}
+                    >
+                      <Text
+                        style={[typography.small, { color: colors.textMuted }]}
+                      >
+                        {strings.common.edit}
+                      </Text>
+                    </Pressable>
+                    <Text style={[styles.chevron, { color: colors.textMuted }]}>
+                      ›
                     </Text>
-                  </Pressable>
+                  </View>
                 )}
               </Pressable>
             );
           }}
           ListFooterComponent={
-            <View>
-              <Divider />
-              <Pressable
-                onPress={() => {
-                  setEditingDay(null);
-                  setEditorVisible(true);
-                }}
-                style={styles.addRow}
-              >
-                <Text style={[typography.bodyStrong, { color: colors.accent }]}>
-                  {strings.days.addDay}
-                </Text>
-              </Pressable>
-            </View>
+            <Pressable
+              onPress={() => {
+                setEditingDay(null);
+                setEditorVisible(true);
+              }}
+              style={[
+                styles.addCard,
+                { borderColor: colors.border },
+              ]}
+            >
+              <Text style={[typography.bodyStrong, { color: colors.accent }]}>
+                {strings.days.addDay}
+              </Text>
+            </Pressable>
           }
         />
       )}
@@ -371,12 +451,58 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  dayRow: {
+  brand: {
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: 3,
+  },
+  sectionLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.5,
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
+    marginLeft: spacing.xs,
+  },
+  dayCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     minHeight: 68,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  badge: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  cardRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  chevron: {
+    fontSize: 24,
+    lineHeight: 26,
+  },
+  addCard: {
+    marginTop: spacing.sm,
+    minHeight: spacing.minTouchTarget + 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   dayInfo: {
     flex: 1,
@@ -390,8 +516,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   editDayBtn: {
-    minWidth: spacing.minTouchTarget,
     minHeight: spacing.minTouchTarget,
+    paddingHorizontal: spacing.xs,
     justifyContent: 'center',
     alignItems: 'flex-end',
   },
@@ -404,10 +530,5 @@ const styles = StyleSheet.create({
     height: spacing.minTouchTarget,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  addRow: {
-    minHeight: spacing.minTouchTarget + 8,
-    paddingHorizontal: spacing.lg,
-    justifyContent: 'center',
   },
 });
