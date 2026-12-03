@@ -24,6 +24,12 @@ export function RootNavigator() {
           },
           headerTintColor: colors.textPrimary,
           headerShadowVisible: false,
+          headerTitleAlign: 'left',
+          headerTitleStyle: {
+            fontSize: 18,
+            fontWeight: '800',
+            color: colors.textPrimary,
+          },
           contentStyle: {
             backgroundColor: colors.background,
           },

@@ -1,0 +1,959 @@
+diff --git a/src/core/domain/__tests__/domain.test.ts b/src/core/domain/__tests__/domain.test.ts
+index 3c6572a..f45b2fb 100644
+--- a/src/core/domain/__tests__/domain.test.ts
++++ b/src/core/domain/__tests__/domain.test.ts
+@@ -456,4 +456,51 @@ describe('Domain Services', () => {
+     const activity = await logService.getActivitySince('2026-11-15');
+     expect(activity).toEqual([{ date: '2026-12-01', exercises: 2, sets: 4 }]);
+   });
++
++  it('keeps each variant history independent, however long ago it was used', async () => {
++    const day = await dayService.createDay({ title: 'Lunedì' });
++    const ex = await exerciseService.createExercise({
++      dayId: day.id,
++      name: 'Panca piana',
++      targetSets: 3,
++      targetRepsMin: 8,
++      targetRepsMax: 10,
++    });
++    const variant = await variantService.addVariant({
++      exerciseId: ex.id,
++      name: 'Panca inclinata',
++    });
++    const set = (kg: number) => [{ weightKg: kg, reps: 8 }];
++
++    // Variante usata una volta sola, 10 allenamenti fa
++    await logService.saveEntry({
++      exerciseId: ex.id,
++      variantId: variant.id,
++      date: '2026-10-01',
++      sets: set(50),
++    });
++    // Poi 10 allenamenti consecutivi sull'esercizio principale
++    for (let d = 2; d <= 11; d++) {
++      await logService.saveEntry({
++        exerciseId: ex.id,
++        variantId: null,
++        date: `2026-10-${String(d).padStart(2, '0')}`,
++        sets: set(60 + d),
++      });
++    }
++
++    // La pagina della variante mostra ancora il suo peso
++    const variantHistory = await logService.getLastThreeEntries(ex.id, variant.id);
++    expect(variantHistory).toHaveLength(1);
++    expect(variantHistory[0].date).toBe('2026-10-01');
++    expect(variantHistory[0].sets[0].weightKg).toBe(50);
++
++    // La pagina principale mostra solo le sue ultime 3 sessioni, senza la variante
++    const principal = await logService.getLastThreeEntries(ex.id, null);
++    expect(principal.map((e) => e.date)).toEqual([
++      '2026-10-11',
++      '2026-10-10',
++      '2026-10-09',
++    ]);
++  });
+ });
+diff --git a/src/features/days/DayEditorModal.tsx b/src/features/days/DayEditorModal.tsx
+index 2cec15a..f202320 100644
+--- a/src/features/days/DayEditorModal.tsx
++++ b/src/features/days/DayEditorModal.tsx
+@@ -10,7 +10,7 @@ import {
+ import { useApp } from '../../core/di/AppContext';
+ import { Day } from '../../core/models/entities';
+ import { strings } from '../../shared/strings/it';
+-import { spacing, typography } from '../../shared/theme/tokens';
++import { radius, spacing, typography } from '../../shared/theme/tokens';
+ import { WEEKDAYS_IT } from '../../shared/utils/date';
+ import { Divider } from '../../shared/components/Divider';
+ import { KeyboardAwareSheet } from '../../shared/components/KeyboardAwareSheet';
+@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
+   input: {
+     minHeight: spacing.minTouchTarget,
+     borderWidth: StyleSheet.hairlineWidth,
+-    borderRadius: 4,
++    borderRadius: radius.control,
+     paddingHorizontal: spacing.md,
+     paddingVertical: spacing.sm,
+   },
+@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
+     minHeight: 36,
+     paddingHorizontal: 10,
+     borderWidth: StyleSheet.hairlineWidth,
+-    borderRadius: 4,
++    borderRadius: radius.control,
+     justifyContent: 'center',
+     alignItems: 'center',
+   },
+@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
+   saveBtn: {
+     minHeight: spacing.minTouchTarget,
+     paddingHorizontal: spacing.lg,
+-    borderRadius: 4,
++    borderRadius: radius.control,
+     justifyContent: 'center',
+     alignItems: 'center',
+   },
+diff --git a/src/features/days/DaysHomeScreen.tsx b/src/features/days/DaysHomeScreen.tsx
+index e80acbf..2698880 100644
+--- a/src/features/days/DaysHomeScreen.tsx
++++ b/src/features/days/DaysHomeScreen.tsx
+@@ -16,9 +16,10 @@ import { importSeedProgram } from '../../core/db/seed';
+ import { getGridStartIso, toActivityMap } from '../../core/domain/heatmap';
+ import { DayActivity } from '../../core/domain/logService';
+ import { Day } from '../../core/models/entities';
++import { SectionLabel } from '../../shared/components/SectionLabel';
+ import { RootStackParamList } from '../../navigation/types';
+ import { strings } from '../../shared/strings/it';
+-import { spacing, typography } from '../../shared/theme/tokens';
++import { radius, spacing, typography } from '../../shared/theme/tokens';
+ import {
+   getLocalIsoDate,
+   getLocalWeekday,
+@@ -226,14 +227,9 @@ export function DaysHomeScreen({ navigation }: Props) {
+           ListHeaderComponent={
+             <View>
+               <WorkoutHeatmap activity={activityMap} />
+-              <Text
+-                style={[
+-                  styles.sectionLabel,
+-                  { color: colors.textMuted },
+-                ]}
+-              >
+-                {strings.days.planSection.toUpperCase()}
+-              </Text>
++              <SectionLabel style={styles.sectionLabel}>
++                {strings.days.planSection}
++              </SectionLabel>
+             </View>
+           }
+           renderItem={({ item, index }) => {
+@@ -457,12 +453,7 @@ const styles = StyleSheet.create({
+     letterSpacing: 3,
+   },
+   sectionLabel: {
+-    fontSize: 12,
+-    fontWeight: '700',
+-    letterSpacing: 1.5,
+     marginTop: spacing.lg,
+-    marginBottom: spacing.sm,
+-    marginLeft: spacing.xs,
+   },
+   dayCard: {
+     flexDirection: 'row',
+@@ -471,13 +462,13 @@ const styles = StyleSheet.create({
+     paddingHorizontal: spacing.md,
+     paddingVertical: spacing.md,
+     minHeight: 68,
+-    borderRadius: 14,
++    borderRadius: radius.row,
+     borderWidth: StyleSheet.hairlineWidth,
+   },
+   badge: {
+     width: 44,
+     height: 44,
+-    borderRadius: 12,
++    borderRadius: radius.control,
+     justifyContent: 'center',
+     alignItems: 'center',
+   },
+@@ -498,7 +489,7 @@ const styles = StyleSheet.create({
+   addCard: {
+     marginTop: spacing.sm,
+     minHeight: spacing.minTouchTarget + 8,
+-    borderRadius: 14,
++    borderRadius: radius.row,
+     borderWidth: 1,
+     borderStyle: 'dashed',
+     justifyContent: 'center',
+diff --git a/src/features/days/WorkoutHeatmap.tsx b/src/features/days/WorkoutHeatmap.tsx
+index 2a60e2d..b5f7377 100644
+--- a/src/features/days/WorkoutHeatmap.tsx
++++ b/src/features/days/WorkoutHeatmap.tsx
+@@ -8,7 +8,7 @@ import {
+ } from '../../core/domain/heatmap';
+ import { DayActivity } from '../../core/domain/logService';
+ import { strings } from '../../shared/strings/it';
+-import { spacing, typography } from '../../shared/theme/tokens';
++import { radius, spacing, typography } from '../../shared/theme/tokens';
+ import {
+   formatShortDateIt,
+   getLocalIsoDate,
+@@ -212,7 +212,7 @@ function Stat({
+ 
+ const styles = StyleSheet.create({
+   card: {
+-    borderRadius: 16,
++    borderRadius: radius.card,
+     borderWidth: StyleSheet.hairlineWidth,
+     padding: spacing.md,
+   },
+diff --git a/src/features/exercises/DayDetailScreen.tsx b/src/features/exercises/DayDetailScreen.tsx
+index 572c421..99233da 100644
+--- a/src/features/exercises/DayDetailScreen.tsx
++++ b/src/features/exercises/DayDetailScreen.tsx
+@@ -13,9 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
+ import { useApp } from '../../core/di/AppContext';
+ import { LogEntry, SetRecord } from '../../core/models/entities';
+ import { RootStackParamList } from '../../navigation/types';
+-import { Divider } from '../../shared/components/Divider';
+ import { strings } from '../../shared/strings/it';
+-import { spacing, typography } from '../../shared/theme/tokens';
++import { radius, spacing, typography } from '../../shared/theme/tokens';
+ import { SetEditorModal } from '../log/SetEditorModal';
+ import { AddVariantModal } from '../variants/AddVariantModal';
+ import { ExerciseBlock, ExercisePageData } from './ExerciseBlock';
+@@ -145,8 +144,11 @@ export function DayDetailScreen({ route, navigation }: Props) {
+       <FlatList
+         data={blocks}
+         keyExtractor={(item) => item.exercise.id}
+-        ItemSeparatorComponent={Divider}
+-        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}
++        ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
++        contentContainerStyle={{
++          paddingTop: spacing.md,
++          paddingBottom: insets.bottom + spacing.lg,
++        }}
+         ListEmptyComponent={
+           <View style={styles.emptyBox}>
+             <Text style={[typography.body, { color: colors.textMuted }]}>
+@@ -178,19 +180,14 @@ export function DayDetailScreen({ route, navigation }: Props) {
+           />
+         )}
+         ListFooterComponent={
+-          <View>
+-            <Divider />
+-            <Pressable
+-              onPress={() =>
+-                navigation.navigate('ExerciseEdit', { dayId })
+-              }
+-              style={styles.addRow}
+-            >
+-              <Text style={[typography.bodyStrong, { color: colors.accent }]}>
+-                {strings.exercises.addExercise}
+-              </Text>
+-            </Pressable>
+-          </View>
++          <Pressable
++            onPress={() => navigation.navigate('ExerciseEdit', { dayId })}
++            style={[styles.addRow, { borderColor: colors.border }]}
++          >
++            <Text style={[typography.bodyStrong, { color: colors.accent }]}>
++              {strings.exercises.addExercise}
++            </Text>
++          </Pressable>
+         }
+       />
+ 
+@@ -266,8 +263,13 @@ const styles = StyleSheet.create({
+     alignItems: 'center',
+   },
+   addRow: {
+-    minHeight: spacing.minTouchTarget + 12,
+-    paddingHorizontal: spacing.lg,
++    marginTop: spacing.md,
++    marginHorizontal: spacing.lg,
++    minHeight: spacing.minTouchTarget + 8,
++    borderRadius: radius.row,
++    borderWidth: 1,
++    borderStyle: 'dashed',
+     justifyContent: 'center',
++    alignItems: 'center',
+   },
+ });
+diff --git a/src/features/exercises/ExerciseBlock.tsx b/src/features/exercises/ExerciseBlock.tsx
+index bd4e9eb..22f94f1 100644
+--- a/src/features/exercises/ExerciseBlock.tsx
++++ b/src/features/exercises/ExerciseBlock.tsx
+@@ -22,7 +22,7 @@ import {
+   Variant,
+ } from '../../core/models/entities';
+ import { strings } from '../../shared/strings/it';
+-import { spacing, typography } from '../../shared/theme/tokens';
++import { radius, spacing, typography } from '../../shared/theme/tokens';
+ import { formatShortDateIt, getLocalIsoDate } from '../../shared/utils/date';
+ 
+ export interface ExercisePageData {
+@@ -65,7 +65,9 @@ export function ExerciseBlock({
+   onOpenAddVariant,
+ }: ExerciseBlockProps) {
+   const { colors } = useApp();
+-  const { width: screenWidth } = useWindowDimensions();
++  const { width: windowWidth } = useWindowDimensions();
++  // Larghezza reale di una pagina = larghezza interna della card (misurata)
++  const [pageWidth, setPageWidth] = useState(windowWidth - spacing.lg * 2);
+   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+   const [currentPage, setCurrentPage] = useState(0);
+ 
+@@ -91,7 +93,7 @@ export function ExerciseBlock({
+ 
+   const scrollToPage = (pageIndex: number) => {
+     scrollRef.current?.scrollTo({
+-      x: pageIndex * screenWidth,
++      x: pageIndex * pageWidth,
+       animated: true,
+     });
+     setCurrentPage(pageIndex);
+@@ -101,7 +103,7 @@ export function ExerciseBlock({
+     e: NativeSyntheticEvent<NativeScrollEvent>
+   ) => {
+     const offsetX = e.nativeEvent.contentOffset.x;
+-    const page = Math.round(offsetX / Math.max(1, screenWidth));
++    const page = Math.round(offsetX / Math.max(1, pageWidth));
+     setCurrentPage(page);
+   };
+ 
+@@ -188,7 +190,12 @@ export function ExerciseBlock({
+   };
+ 
+   return (
+-    <View style={styles.container}>
++    <View
++      style={[
++        styles.container,
++        { backgroundColor: colors.surface, borderColor: colors.border },
++      ]}
++    >
+       {reorderMode ? (
+         <View style={styles.reorderRow}>
+           <View style={{ flex: 1 }}>
+@@ -233,9 +240,10 @@ export function ExerciseBlock({
+             showsHorizontalScrollIndicator={false}
+             onMomentumScrollEnd={handleMomentumScrollEnd}
+             scrollEventThrottle={16}
++            onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}
+           >
+             {/* Page 0: Principal Exercise */}
+-            <View style={[styles.page, { width: screenWidth }]}>
++            <View style={[styles.page, { width: pageWidth }]}>
+               <View style={styles.titleRow}>
+                 <View style={styles.titleLeft}>
+                   <Text
+@@ -311,7 +319,7 @@ export function ExerciseBlock({
+             {variants.map((variant) => (
+               <View
+                 key={variant.id}
+-                style={[styles.page, { width: screenWidth }]}
++                style={[styles.page, { width: pageWidth }]}
+               >
+                 <View style={styles.titleRow}>
+                   <View style={styles.titleLeft}>
+@@ -367,7 +375,7 @@ export function ExerciseBlock({
+                 style={[
+                   styles.page,
+                   styles.addVariantPage,
+-                  { width: screenWidth },
++                  { width: pageWidth },
+                 ]}
+               >
+                 <Pressable
+@@ -429,10 +437,14 @@ export function ExerciseBlock({
+ 
+ const styles = StyleSheet.create({
+   container: {
++    marginHorizontal: spacing.lg,
+     paddingVertical: spacing.md,
++    borderRadius: radius.card,
++    borderWidth: StyleSheet.hairlineWidth,
++    overflow: 'hidden',
+   },
+   page: {
+-    paddingHorizontal: spacing.lg,
++    paddingHorizontal: spacing.md,
+   },
+   titleRow: {
+     flexDirection: 'row',
+@@ -480,8 +492,9 @@ const styles = StyleSheet.create({
+   addVariantBtn: {
+     minHeight: spacing.minTouchTarget,
+     paddingHorizontal: spacing.lg,
+-    borderWidth: StyleSheet.hairlineWidth,
+-    borderRadius: 4,
++    borderWidth: 1,
++    borderStyle: 'dashed',
++    borderRadius: radius.row,
+     justifyContent: 'center',
+     alignItems: 'center',
+   },
+@@ -501,7 +514,7 @@ const styles = StyleSheet.create({
+   reorderRow: {
+     flexDirection: 'row',
+     alignItems: 'center',
+-    paddingHorizontal: spacing.lg,
++    paddingHorizontal: spacing.md,
+     minHeight: spacing.minTouchTarget,
+   },
+   reorderButtons: {
+diff --git a/src/features/exercises/ExerciseEditScreen.tsx b/src/features/exercises/ExerciseEditScreen.tsx
+index c84713a..967f4d9 100644
+--- a/src/features/exercises/ExerciseEditScreen.tsx
++++ b/src/features/exercises/ExerciseEditScreen.tsx
+@@ -1,4 +1,4 @@
+-import React, { useEffect, useState } from 'react';
++import React, { useEffect, useRef, useState } from 'react';
+ import {
+   Alert,
+   Pressable,
+@@ -14,9 +14,9 @@ import { useApp } from '../../core/di/AppContext';
+ import { MAX_VARIANTS_PER_EXERCISE } from '../../core/domain/variantService';
+ import { Variant } from '../../core/models/entities';
+ import { RootStackParamList } from '../../navigation/types';
+-import { Divider } from '../../shared/components/Divider';
++import { SectionLabel } from '../../shared/components/SectionLabel';
+ import { strings } from '../../shared/strings/it';
+-import { spacing, typography } from '../../shared/theme/tokens';
++import { radius, spacing, typography } from '../../shared/theme/tokens';
+ import { AddVariantModal } from '../variants/AddVariantModal';
+ 
+ type Props = NativeStackScreenProps<RootStackParamList, 'ExerciseEdit'>;
+@@ -36,14 +36,34 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
+   const [addVariantVisible, setAddVariantVisible] = useState(false);
+ 
+   const isEditing = Boolean(exerciseId);
++  const inputColors = {
++    color: colors.textPrimary,
++    borderColor: colors.border,
++    backgroundColor: colors.surface,
++  };
++
++  // handleSave viene definita più sotto: il ref evita closure obsolete nell'header
++  const handleSaveRef = useRef<() => void>(() => {});
+ 
+   useEffect(() => {
+     navigation.setOptions({
+       title: isEditing
+         ? strings.exercises.editScreenTitle
+         : strings.exercises.newScreenTitle,
++      headerRight: () => (
++        <Pressable
++          onPress={() => handleSaveRef.current()}
++          disabled={saving}
++          style={[styles.headerSave, { opacity: saving ? 0.6 : 1 }]}
++          hitSlop={8}
++        >
++          <Text style={[typography.bodyStrong, { color: colors.accent }]}>
++            {strings.common.save}
++          </Text>
++        </Pressable>
++      ),
+     });
+-  }, [navigation, isEditing]);
++  }, [navigation, isEditing, saving, colors]);
+ 
+   useEffect(() => {
+     if (!exerciseId) return;
+@@ -111,6 +131,8 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
+     }
+   };
+ 
++  handleSaveRef.current = handleSave;
++
+   const handleDeleteExercise = () => {
+     if (!exerciseId) return;
+     Alert.alert(
+@@ -172,7 +194,7 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
+         style={[
+           typography.body,
+           styles.input,
+-          { color: colors.textPrimary, borderColor: colors.border },
++          inputColors,
+         ]}
+       />
+ 
+@@ -188,7 +210,7 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
+             style={[
+               typography.body,
+               styles.input,
+-              { color: colors.textPrimary, borderColor: colors.border },
++              inputColors,
+             ]}
+           />
+         </View>
+@@ -203,7 +225,7 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
+             style={[
+               typography.body,
+               styles.input,
+-              { color: colors.textPrimary, borderColor: colors.border },
++              inputColors,
+             ]}
+           />
+         </View>
+@@ -218,7 +240,7 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
+             style={[
+               typography.body,
+               styles.input,
+-              { color: colors.textPrimary, borderColor: colors.border },
++              inputColors,
+             ]}
+           />
+         </View>
+@@ -237,26 +259,23 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
+           typography.body,
+           styles.input,
+           styles.notesInput,
+-          { color: colors.textPrimary, borderColor: colors.border },
++          inputColors,
+         ]}
+       />
+ 
+       {isEditing && exerciseId && (
+         <View style={styles.variantsSection}>
+-          <Divider />
+-          <Text
+-            style={[
+-              typography.bodyStrong,
+-              { color: colors.textPrimary, marginTop: spacing.md },
+-            ]}
+-          >
++          <SectionLabel style={{ marginTop: spacing.md }}>
+             {strings.exercises.variantsSectionTitle}
+-          </Text>
++          </SectionLabel>
+ 
+           {variants.map((v) => (
+             <View
+               key={v.id}
+-              style={[styles.variantCard, { borderColor: colors.border }]}
++              style={[
++                styles.variantCard,
++                { borderColor: colors.border, backgroundColor: colors.surface },
++              ]}
+             >
+               <View style={styles.variantHeader}>
+                 <Text style={[typography.small, { color: colors.accent }]}>
+@@ -285,7 +304,7 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
+                 style={[
+                   typography.body,
+                   styles.input,
+-                  { color: colors.textPrimary, borderColor: colors.border },
++                  inputColors,
+                 ]}
+               />
+               <TextInput
+@@ -302,7 +321,7 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
+                 style={[
+                   typography.small,
+                   styles.input,
+-                  { color: colors.textPrimary, borderColor: colors.border },
++                  inputColors,
+                 ]}
+               />
+             </View>
+@@ -321,21 +340,11 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
+         </View>
+       )}
+ 
+-      <Pressable
+-        onPress={handleSave}
+-        disabled={saving}
+-        style={[
+-          styles.saveBtn,
+-          { backgroundColor: colors.accent, opacity: saving ? 0.6 : 1 },
+-        ]}
+-      >
+-        <Text style={[typography.bodyStrong, { color: colors.accentText }]}>
+-          {strings.common.save}
+-        </Text>
+-      </Pressable>
+-
+       {isEditing && (
+-        <Pressable onPress={handleDeleteExercise} style={styles.deleteBtn}>
++        <Pressable
++          onPress={handleDeleteExercise}
++          style={[styles.deleteBtn, { borderColor: colors.border }]}
++        >
+           <Text style={[typography.body, { color: colors.danger }]}>
+             {strings.exercises.deleteExerciseTitle}
+           </Text>
+@@ -372,7 +381,7 @@ const styles = StyleSheet.create({
+   input: {
+     minHeight: spacing.minTouchTarget,
+     borderWidth: StyleSheet.hairlineWidth,
+-    borderRadius: 4,
++    borderRadius: radius.control,
+     paddingHorizontal: spacing.md,
+     paddingVertical: spacing.sm,
+     marginBottom: spacing.sm,
+@@ -395,7 +404,7 @@ const styles = StyleSheet.create({
+   },
+   variantCard: {
+     borderWidth: StyleSheet.hairlineWidth,
+-    borderRadius: 4,
++    borderRadius: radius.row,
+     padding: spacing.md,
+     gap: spacing.xs,
+   },
+@@ -407,22 +416,23 @@ const styles = StyleSheet.create({
+   },
+   addVariantBtn: {
+     minHeight: spacing.minTouchTarget,
+-    borderWidth: StyleSheet.hairlineWidth,
+-    borderRadius: 4,
++    borderWidth: 1,
++    borderStyle: 'dashed',
++    borderRadius: radius.row,
+     justifyContent: 'center',
+     alignItems: 'center',
+   },
+-  saveBtn: {
++  headerSave: {
+     minHeight: spacing.minTouchTarget,
+-    borderRadius: 4,
+     justifyContent: 'center',
+-    alignItems: 'center',
+-    marginTop: spacing.md,
++    paddingLeft: spacing.md,
+   },
+   deleteBtn: {
+     minHeight: spacing.minTouchTarget,
++    borderWidth: StyleSheet.hairlineWidth,
++    borderRadius: radius.row,
+     justifyContent: 'center',
+     alignItems: 'center',
+-    marginTop: spacing.xs,
++    marginTop: spacing.lg,
+   },
+ });
+diff --git a/src/features/log/SetEditorModal.tsx b/src/features/log/SetEditorModal.tsx
+index 8475e00..6e2f27e 100644
+--- a/src/features/log/SetEditorModal.tsx
++++ b/src/features/log/SetEditorModal.tsx
+@@ -11,7 +11,7 @@ import {
+ import { useApp } from '../../core/di/AppContext';
+ import { SetRecord } from '../../core/models/entities';
+ import { strings } from '../../shared/strings/it';
+-import { spacing, typography } from '../../shared/theme/tokens';
++import { radius, spacing, typography } from '../../shared/theme/tokens';
+ import { formatShortDateIt } from '../../shared/utils/date';
+ import { Divider } from '../../shared/components/Divider';
+ import { KeyboardAwareSheet } from '../../shared/components/KeyboardAwareSheet';
+@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
+     minHeight: 36,
+     paddingHorizontal: spacing.md,
+     borderWidth: StyleSheet.hairlineWidth,
+-    borderRadius: 4,
++    borderRadius: radius.control,
+     justifyContent: 'center',
+   },
+   rowsContainer: {
+@@ -422,14 +422,14 @@ const styles = StyleSheet.create({
+     width: spacing.minTouchTarget,
+     height: spacing.minTouchTarget,
+     borderWidth: StyleSheet.hairlineWidth,
+-    borderRadius: 4,
++    borderRadius: radius.control,
+     alignItems: 'center',
+     justifyContent: 'center',
+   },
+   input: {
+     height: spacing.minTouchTarget,
+     borderWidth: StyleSheet.hairlineWidth,
+-    borderRadius: 4,
++    borderRadius: radius.control,
+     textAlign: 'center',
+     paddingHorizontal: spacing.xs,
+   },
+@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
+   saveBtn: {
+     minHeight: spacing.minTouchTarget,
+     paddingHorizontal: spacing.lg,
+-    borderRadius: 4,
++    borderRadius: radius.control,
+     justifyContent: 'center',
+     alignItems: 'center',
+   },
+diff --git a/src/features/settings/SettingsScreen.tsx b/src/features/settings/SettingsScreen.tsx
+index cb02b04..62b32a0 100644
+--- a/src/features/settings/SettingsScreen.tsx
++++ b/src/features/settings/SettingsScreen.tsx
+@@ -17,8 +17,9 @@ import { importSeedProgram } from '../../core/db/seed';
+ import { ThemePreference } from '../../core/models/entities';
+ import { RootStackParamList } from '../../navigation/types';
+ import { Divider } from '../../shared/components/Divider';
++import { SectionLabel } from '../../shared/components/SectionLabel';
+ import { strings } from '../../shared/strings/it';
+-import { spacing, typography } from '../../shared/theme/tokens';
++import { radius, spacing, typography } from '../../shared/theme/tokens';
+ import { getLocalIsoDate } from '../../shared/utils/date';
+ 
+ type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
+@@ -153,71 +154,71 @@ export function SettingsScreen({ navigation }: Props) {
+   return (
+     <ScrollView
+       style={[styles.container, { backgroundColor: colors.background }]}
+-      contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}
++      contentContainerStyle={[
++        styles.content,
++        { paddingBottom: insets.bottom + spacing.lg },
++      ]}
+     >
+-      <View style={styles.section}>
+-        <Text style={[typography.small, { color: colors.textMuted }]}>
+-          {strings.settings.unitSection}
+-        </Text>
++      <SectionLabel>{strings.settings.unitSection}</SectionLabel>
++      <View
++        style={[
++          styles.card,
++          { backgroundColor: colors.surface, borderColor: colors.border },
++        ]}
++      >
+         <Text
+           style={[
+             typography.body,
+-            { color: colors.textPrimary, marginTop: spacing.xs },
++            styles.cardRow,
++            { color: colors.textPrimary },
+           ]}
+         >
+           {strings.settings.unitValue}
+         </Text>
+       </View>
+ 
+-      <Divider />
+-
+-      <View style={styles.section}>
+-        <Text style={[typography.small, { color: colors.textMuted }]}>
+-          {strings.settings.themeSection}
+-        </Text>
+-        <View style={styles.themeRow}>
+-          {themeOptions.map((opt) => {
+-            const active = themePreference === opt.value;
+-            return (
+-              <Pressable
+-                key={opt.value}
+-                onPress={() => setThemePreference(opt.value)}
++      <SectionLabel style={styles.sectionGap}>
++        {strings.settings.themeSection}
++      </SectionLabel>
++      <View style={styles.themeRow}>
++        {themeOptions.map((opt) => {
++          const active = themePreference === opt.value;
++          return (
++            <Pressable
++              key={opt.value}
++              onPress={() => setThemePreference(opt.value)}
++              style={[
++                styles.themeChip,
++                {
++                  borderColor: active ? colors.accent : colors.border,
++                  backgroundColor: active
++                    ? colors.highlightBg
++                    : colors.surface,
++                },
++              ]}
++            >
++              <Text
+                 style={[
+-                  styles.themeChip,
+-                  {
+-                    borderColor: active ? colors.accent : colors.border,
+-                    backgroundColor: active
+-                      ? colors.highlightBg
+-                      : 'transparent',
+-                  },
++                  typography.body,
++                  { color: active ? colors.accent : colors.textPrimary },
+                 ]}
+               >
+-                <Text
+-                  style={[
+-                    typography.body,
+-                    { color: active ? colors.accent : colors.textPrimary },
+-                  ]}
+-                >
+-                  {opt.label}
+-                </Text>
+-              </Pressable>
+-            );
+-          })}
+-        </View>
++                {opt.label}
++              </Text>
++            </Pressable>
++          );
++        })}
+       </View>
+ 
+-      <Divider />
+-
+-      <View style={styles.section}>
+-        <Text
+-          style={[
+-            typography.small,
+-            { color: colors.textMuted, marginBottom: spacing.xs },
+-          ]}
+-        >
+-          {strings.settings.backupSection}
+-        </Text>
+-
++      <SectionLabel style={styles.sectionGap}>
++        {strings.settings.backupSection}
++      </SectionLabel>
++      <View
++        style={[
++          styles.card,
++          { backgroundColor: colors.surface, borderColor: colors.border },
++        ]}
++      >
+         <Pressable
+           onPress={handleExport}
+           disabled={busy}
+@@ -260,20 +261,30 @@ const styles = StyleSheet.create({
+   container: {
+     flex: 1,
+   },
+-  section: {
+-    paddingHorizontal: spacing.lg,
++  content: {
++    padding: spacing.lg,
++  },
++  sectionGap: {
++    marginTop: spacing.lg,
++  },
++  card: {
++    borderRadius: radius.card,
++    borderWidth: StyleSheet.hairlineWidth,
++    paddingHorizontal: spacing.md,
++    overflow: 'hidden',
++  },
++  cardRow: {
+     paddingVertical: spacing.md,
+   },
+   themeRow: {
+     flexDirection: 'row',
+     gap: spacing.sm,
+-    marginTop: spacing.sm,
+   },
+   themeChip: {
+     flex: 1,
+     minHeight: spacing.minTouchTarget,
+     borderWidth: StyleSheet.hairlineWidth,
+-    borderRadius: 4,
++    borderRadius: radius.control,
+     justifyContent: 'center',
+     alignItems: 'center',
+   },
+diff --git a/src/features/variants/AddVariantModal.tsx b/src/features/variants/AddVariantModal.tsx
+index 393a8d4..cb7f0ee 100644
+--- a/src/features/variants/AddVariantModal.tsx
++++ b/src/features/variants/AddVariantModal.tsx
+@@ -9,7 +9,7 @@ import {
+ } from 'react-native';
+ import { useApp } from '../../core/di/AppContext';
+ import { strings } from '../../shared/strings/it';
+-import { spacing, typography } from '../../shared/theme/tokens';
++import { radius, spacing, typography } from '../../shared/theme/tokens';
+ import { Divider } from '../../shared/components/Divider';
+ import { KeyboardAwareSheet } from '../../shared/components/KeyboardAwareSheet';
+ 
+@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
+   input: {
+     minHeight: spacing.minTouchTarget,
+     borderWidth: StyleSheet.hairlineWidth,
+-    borderRadius: 4,
++    borderRadius: radius.control,
+     paddingHorizontal: spacing.md,
+     paddingVertical: spacing.sm,
+   },
+@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
+   },
+   saveBtn: {
+     minHeight: spacing.minTouchTarget,
+-    borderRadius: 4,
++    borderRadius: radius.control,
+     alignItems: 'center',
+     justifyContent: 'center',
+   },
+diff --git a/src/navigation/RootNavigator.tsx b/src/navigation/RootNavigator.tsx
+index 9739f7d..16bb7f5 100644
+--- a/src/navigation/RootNavigator.tsx
++++ b/src/navigation/RootNavigator.tsx
+@@ -24,6 +24,12 @@ export function RootNavigator() {
+           },
+           headerTintColor: colors.textPrimary,
+           headerShadowVisible: false,
++          headerTitleAlign: 'left',
++          headerTitleStyle: {
++            fontSize: 18,
++            fontWeight: '800',
++            color: colors.textPrimary,
++          },
+           contentStyle: {
+             backgroundColor: colors.background,
+           },
+diff --git a/src/shared/components/KeyboardAwareSheet.tsx b/src/shared/components/KeyboardAwareSheet.tsx
+index d3754b3..b8a4e56 100644
+--- a/src/shared/components/KeyboardAwareSheet.tsx
++++ b/src/shared/components/KeyboardAwareSheet.tsx
+@@ -10,7 +10,7 @@ import {
+ } from 'react-native';
+ import { useSafeAreaInsets } from 'react-native-safe-area-context';
+ import { useApp } from '../../core/di/AppContext';
+-import { spacing } from '../theme/tokens';
++import { radius, spacing } from '../theme/tokens';
+ 
+ interface KeyboardAwareSheetProps {
+   visible: boolean;
+@@ -106,5 +106,7 @@ const styles = StyleSheet.create({
+   },
+   sheet: {
+     borderTopWidth: StyleSheet.hairlineWidth,
++    borderTopLeftRadius: radius.sheet,
++    borderTopRightRadius: radius.sheet,
+   },
+ });
+diff --git a/src/shared/components/SectionLabel.tsx b/src/shared/components/SectionLabel.tsx
+new file mode 100644
+index 0000000..5be139d
+--- /dev/null
++++ b/src/shared/components/SectionLabel.tsx
+@@ -0,0 +1,29 @@
++import React from 'react';
++import { StyleProp, StyleSheet, Text, TextStyle } from 'react-native';
++import { useApp } from '../../core/di/AppContext';
++import { spacing } from '../theme/tokens';
++
++interface SectionLabelProps {
++  children: string;
++  style?: StyleProp<TextStyle>;
++}
++
++/** Etichetta di sezione maiuscola, uguale in tutte le schermate. */
++export function SectionLabel({ children, style }: SectionLabelProps) {
++  const { colors } = useApp();
++  return (
++    <Text style={[styles.label, { color: colors.textMuted }, style]}>
++      {children.toUpperCase()}
++    </Text>
++  );
++}
++
++const styles = StyleSheet.create({
++  label: {
++    fontSize: 12,
++    fontWeight: '700',
++    letterSpacing: 1.5,
++    marginBottom: spacing.sm,
++    marginLeft: spacing.xs,
++  },
++});
+diff --git a/src/shared/theme/tokens.ts b/src/shared/theme/tokens.ts
+index 02bd1e4..83f8c27 100644
+--- a/src/shared/theme/tokens.ts
++++ b/src/shared/theme/tokens.ts
+@@ -70,3 +70,14 @@ export const spacing = {
+   lg: 20,
+   minTouchTarget: 44,
+ };
++
++export const radius = {
++  /** Card grandi (heatmap, sezioni, blocchi esercizio) */
++  card: 16,
++  /** Righe/card di lista */
++  row: 14,
++  /** Input, pulsanti, chip */
++  control: 12,
++  /** Angoli superiori dei bottom sheet */
++  sheet: 20,
++};

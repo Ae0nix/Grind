@@ -456,4 +456,51 @@ describe('Domain Services', () => {
     const activity = await logService.getActivitySince('2026-11-15');
     expect(activity).toEqual([{ date: '2026-12-01', exercises: 2, sets: 4 }]);
   });
+
+  it('keeps each variant history independent, however long ago it was used', async () => {
+    const day = await dayService.createDay({ title: 'Lunedì' });
+    const ex = await exerciseService.createExercise({
+      dayId: day.id,
+      name: 'Panca piana',
+      targetSets: 3,
+      targetRepsMin: 8,
+      targetRepsMax: 10,
+    });
+    const variant = await variantService.addVariant({
+      exerciseId: ex.id,
+      name: 'Panca inclinata',
+    });
+    const set = (kg: number) => [{ weightKg: kg, reps: 8 }];
+
+    // Variante usata una volta sola, 10 allenamenti fa
+    await logService.saveEntry({
+      exerciseId: ex.id,
+      variantId: variant.id,
+      date: '2026-10-01',
+      sets: set(50),
+    });
+    // Poi 10 allenamenti consecutivi sull'esercizio principale
+    for (let d = 2; d <= 11; d++) {
+      await logService.saveEntry({
+        exerciseId: ex.id,
+        variantId: null,
+        date: `2026-10-${String(d).padStart(2, '0')}`,
+        sets: set(60 + d),
+      });
+    }
+
+    // La pagina della variante mostra ancora il suo peso
+    const variantHistory = await logService.getLastThreeEntries(ex.id, variant.id);
+    expect(variantHistory).toHaveLength(1);
+    expect(variantHistory[0].date).toBe('2026-10-01');
+    expect(variantHistory[0].sets[0].weightKg).toBe(50);
+
+    // La pagina principale mostra solo le sue ultime 3 sessioni, senza la variante
+    const principal = await logService.getLastThreeEntries(ex.id, null);
+    expect(principal.map((e) => e.date)).toEqual([
+      '2026-10-11',
+      '2026-10-10',
+      '2026-10-09',
+    ]);
+  });
 });

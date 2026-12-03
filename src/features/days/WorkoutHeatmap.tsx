@@ -8,7 +8,7 @@ import {
 } from '../../core/domain/heatmap';
 import { DayActivity } from '../../core/domain/logService';
 import { strings } from '../../shared/strings/it';
-import { spacing, typography } from '../../shared/theme/tokens';
+import { radius, spacing, typography } from '../../shared/theme/tokens';
 import {
   formatShortDateIt,
   getLocalIsoDate,
@@ -212,7 +212,7 @@ function Stat({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
+    borderRadius: radius.card,
     borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
   },

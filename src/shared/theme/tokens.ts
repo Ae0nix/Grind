@@ -70,3 +70,14 @@ export const spacing = {
   lg: 20,
   minTouchTarget: 44,
 };
+
+export const radius = {
+  /** Card grandi (heatmap, sezioni, blocchi esercizio) */
+  card: 16,
+  /** Righe/card di lista */
+  row: 14,
+  /** Input, pulsanti, chip */
+  control: 12,
+  /** Angoli superiori dei bottom sheet */
+  sheet: 20,
+};

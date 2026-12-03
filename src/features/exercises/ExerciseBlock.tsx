@@ -22,7 +22,7 @@ import {
   Variant,
 } from '../../core/models/entities';
 import { strings } from '../../shared/strings/it';
-import { spacing, typography } from '../../shared/theme/tokens';
+import { radius, spacing, typography } from '../../shared/theme/tokens';
 import { formatShortDateIt, getLocalIsoDate } from '../../shared/utils/date';
 
 export interface ExercisePageData {
@@ -65,7 +65,9 @@ export function ExerciseBlock({
   onOpenAddVariant,
 }: ExerciseBlockProps) {
   const { colors } = useApp();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
+  // Larghezza reale di una pagina = larghezza interna della card (misurata)
+  const [pageWidth, setPageWidth] = useState(windowWidth - spacing.lg * 2);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [currentPage, setCurrentPage] = useState(0);
 
@@ -91,7 +93,7 @@ export function ExerciseBlock({
 
   const scrollToPage = (pageIndex: number) => {
     scrollRef.current?.scrollTo({
-      x: pageIndex * screenWidth,
+      x: pageIndex * pageWidth,
       animated: true,
     });
     setCurrentPage(pageIndex);
@@ -101,7 +103,7 @@ export function ExerciseBlock({
     e: NativeSyntheticEvent<NativeScrollEvent>
   ) => {
     const offsetX = e.nativeEvent.contentOffset.x;
-    const page = Math.round(offsetX / Math.max(1, screenWidth));
+    const page = Math.round(offsetX / Math.max(1, pageWidth));
     setCurrentPage(page);
   };
 
@@ -188,7 +190,12 @@ export function ExerciseBlock({
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
       {reorderMode ? (
         <View style={styles.reorderRow}>
           <View style={{ flex: 1 }}>
@@ -233,9 +240,10 @@ export function ExerciseBlock({
             showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={handleMomentumScrollEnd}
             scrollEventThrottle={16}
+            onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}
           >
             {/* Page 0: Principal Exercise */}
-            <View style={[styles.page, { width: screenWidth }]}>
+            <View style={[styles.page, { width: pageWidth }]}>
               <View style={styles.titleRow}>
                 <View style={styles.titleLeft}>
                   <Text
@@ -311,7 +319,7 @@ export function ExerciseBlock({
             {variants.map((variant) => (
               <View
                 key={variant.id}
-                style={[styles.page, { width: screenWidth }]}
+                style={[styles.page, { width: pageWidth }]}
               >
                 <View style={styles.titleRow}>
                   <View style={styles.titleLeft}>
@@ -367,7 +375,7 @@ export function ExerciseBlock({
                 style={[
                   styles.page,
                   styles.addVariantPage,
-                  { width: screenWidth },
+                  { width: pageWidth },
                 ]}
               >
                 <Pressable
@@ -429,10 +437,14 @@ export function ExerciseBlock({
 
 const styles = StyleSheet.create({
   container: {
+    marginHorizontal: spacing.lg,
     paddingVertical: spacing.md,
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
   },
   page: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
   },
   titleRow: {
     flexDirection: 'row',
@@ -480,8 +492,9 @@ const styles = StyleSheet.create({
   addVariantBtn: {
     minHeight: spacing.minTouchTarget,
     paddingHorizontal: spacing.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 4,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: radius.row,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -501,7 +514,7 @@ const styles = StyleSheet.create({
   reorderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     minHeight: spacing.minTouchTarget,
   },
   reorderButtons: {

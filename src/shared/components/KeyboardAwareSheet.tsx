@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../core/di/AppContext';
-import { spacing } from '../theme/tokens';
+import { radius, spacing } from '../theme/tokens';
 
 interface KeyboardAwareSheetProps {
   visible: boolean;
@@ -106,5 +106,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
   },
 });

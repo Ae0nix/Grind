@@ -10,7 +10,7 @@ import {
 import { useApp } from '../../core/di/AppContext';
 import { Day } from '../../core/models/entities';
 import { strings } from '../../shared/strings/it';
-import { spacing, typography } from '../../shared/theme/tokens';
+import { radius, spacing, typography } from '../../shared/theme/tokens';
 import { WEEKDAYS_IT } from '../../shared/utils/date';
 import { Divider } from '../../shared/components/Divider';
 import { KeyboardAwareSheet } from '../../shared/components/KeyboardAwareSheet';
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: spacing.minTouchTarget,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 4,
+    borderRadius: radius.control,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: 10,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 4,
+    borderRadius: radius.control,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   saveBtn: {
     minHeight: spacing.minTouchTarget,
     paddingHorizontal: spacing.lg,
-    borderRadius: 4,
+    borderRadius: radius.control,
     justifyContent: 'center',
     alignItems: 'center',
   },

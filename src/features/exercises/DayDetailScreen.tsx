@@ -13,9 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../core/di/AppContext';
 import { LogEntry, SetRecord } from '../../core/models/entities';
 import { RootStackParamList } from '../../navigation/types';
-import { Divider } from '../../shared/components/Divider';
 import { strings } from '../../shared/strings/it';
-import { spacing, typography } from '../../shared/theme/tokens';
+import { radius, spacing, typography } from '../../shared/theme/tokens';
 import { SetEditorModal } from '../log/SetEditorModal';
 import { AddVariantModal } from '../variants/AddVariantModal';
 import { ExerciseBlock, ExercisePageData } from './ExerciseBlock';
@@ -145,8 +144,11 @@ export function DayDetailScreen({ route, navigation }: Props) {
       <FlatList
         data={blocks}
         keyExtractor={(item) => item.exercise.id}
-        ItemSeparatorComponent={Divider}
-        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+        contentContainerStyle={{
+          paddingTop: spacing.md,
+          paddingBottom: insets.bottom + spacing.lg,
+        }}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
             <Text style={[typography.body, { color: colors.textMuted }]}>
@@ -178,19 +180,14 @@ export function DayDetailScreen({ route, navigation }: Props) {
           />
         )}
         ListFooterComponent={
-          <View>
-            <Divider />
-            <Pressable
-              onPress={() =>
-                navigation.navigate('ExerciseEdit', { dayId })
-              }
-              style={styles.addRow}
-            >
-              <Text style={[typography.bodyStrong, { color: colors.accent }]}>
-                {strings.exercises.addExercise}
-              </Text>
-            </Pressable>
-          </View>
+          <Pressable
+            onPress={() => navigation.navigate('ExerciseEdit', { dayId })}
+            style={[styles.addRow, { borderColor: colors.border }]}
+          >
+            <Text style={[typography.bodyStrong, { color: colors.accent }]}>
+              {strings.exercises.addExercise}
+            </Text>
+          </Pressable>
         }
       />
 
@@ -266,8 +263,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   addRow: {
-    minHeight: spacing.minTouchTarget + 12,
-    paddingHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    marginHorizontal: spacing.lg,
+    minHeight: spacing.minTouchTarget + 8,
+    borderRadius: radius.row,
+    borderWidth: 1,
+    borderStyle: 'dashed',
     justifyContent: 'center',
+    alignItems: 'center',
   },
 });

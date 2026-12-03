@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -14,9 +14,9 @@ import { useApp } from '../../core/di/AppContext';
 import { MAX_VARIANTS_PER_EXERCISE } from '../../core/domain/variantService';
 import { Variant } from '../../core/models/entities';
 import { RootStackParamList } from '../../navigation/types';
-import { Divider } from '../../shared/components/Divider';
+import { SectionLabel } from '../../shared/components/SectionLabel';
 import { strings } from '../../shared/strings/it';
-import { spacing, typography } from '../../shared/theme/tokens';
+import { radius, spacing, typography } from '../../shared/theme/tokens';
 import { AddVariantModal } from '../variants/AddVariantModal';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ExerciseEdit'>;
@@ -36,14 +36,34 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
   const [addVariantVisible, setAddVariantVisible] = useState(false);
 
   const isEditing = Boolean(exerciseId);
+  const inputColors = {
+    color: colors.textPrimary,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  };
+
+  // handleSave viene definita più sotto: il ref evita closure obsolete nell'header
+  const handleSaveRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     navigation.setOptions({
       title: isEditing
         ? strings.exercises.editScreenTitle
         : strings.exercises.newScreenTitle,
+      headerRight: () => (
+        <Pressable
+          onPress={() => handleSaveRef.current()}
+          disabled={saving}
+          style={[styles.headerSave, { opacity: saving ? 0.6 : 1 }]}
+          hitSlop={8}
+        >
+          <Text style={[typography.bodyStrong, { color: colors.accent }]}>
+            {strings.common.save}
+          </Text>
+        </Pressable>
+      ),
     });
-  }, [navigation, isEditing]);
+  }, [navigation, isEditing, saving, colors]);
 
   useEffect(() => {
     if (!exerciseId) return;
@@ -111,6 +131,8 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
     }
   };
 
+  handleSaveRef.current = handleSave;
+
   const handleDeleteExercise = () => {
     if (!exerciseId) return;
     Alert.alert(
@@ -172,7 +194,7 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
         style={[
           typography.body,
           styles.input,
-          { color: colors.textPrimary, borderColor: colors.border },
+          inputColors,
         ]}
       />
 
@@ -188,7 +210,7 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
             style={[
               typography.body,
               styles.input,
-              { color: colors.textPrimary, borderColor: colors.border },
+              inputColors,
             ]}
           />
         </View>
@@ -203,7 +225,7 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
             style={[
               typography.body,
               styles.input,
-              { color: colors.textPrimary, borderColor: colors.border },
+              inputColors,
             ]}
           />
         </View>
@@ -218,7 +240,7 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
             style={[
               typography.body,
               styles.input,
-              { color: colors.textPrimary, borderColor: colors.border },
+              inputColors,
             ]}
           />
         </View>
@@ -237,26 +259,23 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
           typography.body,
           styles.input,
           styles.notesInput,
-          { color: colors.textPrimary, borderColor: colors.border },
+          inputColors,
         ]}
       />
 
       {isEditing && exerciseId && (
         <View style={styles.variantsSection}>
-          <Divider />
-          <Text
-            style={[
-              typography.bodyStrong,
-              { color: colors.textPrimary, marginTop: spacing.md },
-            ]}
-          >
+          <SectionLabel style={{ marginTop: spacing.md }}>
             {strings.exercises.variantsSectionTitle}
-          </Text>
+          </SectionLabel>
 
           {variants.map((v) => (
             <View
               key={v.id}
-              style={[styles.variantCard, { borderColor: colors.border }]}
+              style={[
+                styles.variantCard,
+                { borderColor: colors.border, backgroundColor: colors.surface },
+              ]}
             >
               <View style={styles.variantHeader}>
                 <Text style={[typography.small, { color: colors.accent }]}>
@@ -285,7 +304,7 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
                 style={[
                   typography.body,
                   styles.input,
-                  { color: colors.textPrimary, borderColor: colors.border },
+                  inputColors,
                 ]}
               />
               <TextInput
@@ -302,7 +321,7 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
                 style={[
                   typography.small,
                   styles.input,
-                  { color: colors.textPrimary, borderColor: colors.border },
+                  inputColors,
                 ]}
               />
             </View>
@@ -321,21 +340,11 @@ export function ExerciseEditScreen({ route, navigation }: Props) {
         </View>
       )}
 
-      <Pressable
-        onPress={handleSave}
-        disabled={saving}
-        style={[
-          styles.saveBtn,
-          { backgroundColor: colors.accent, opacity: saving ? 0.6 : 1 },
-        ]}
-      >
-        <Text style={[typography.bodyStrong, { color: colors.accentText }]}>
-          {strings.common.save}
-        </Text>
-      </Pressable>
-
       {isEditing && (
-        <Pressable onPress={handleDeleteExercise} style={styles.deleteBtn}>
+        <Pressable
+          onPress={handleDeleteExercise}
+          style={[styles.deleteBtn, { borderColor: colors.border }]}
+        >
           <Text style={[typography.body, { color: colors.danger }]}>
             {strings.exercises.deleteExerciseTitle}
           </Text>
@@ -372,7 +381,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: spacing.minTouchTarget,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 4,
+    borderRadius: radius.control,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     marginBottom: spacing.sm,
@@ -395,7 +404,7 @@ const styles = StyleSheet.create({
   },
   variantCard: {
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 4,
+    borderRadius: radius.row,
     padding: spacing.md,
     gap: spacing.xs,
   },
@@ -407,22 +416,23 @@ const styles = StyleSheet.create({
   },
   addVariantBtn: {
     minHeight: spacing.minTouchTarget,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 4,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: radius.row,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  saveBtn: {
+  headerSave: {
     minHeight: spacing.minTouchTarget,
-    borderRadius: 4,
     justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: spacing.md,
+    paddingLeft: spacing.md,
   },
   deleteBtn: {
     minHeight: spacing.minTouchTarget,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.row,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: spacing.xs,
+    marginTop: spacing.lg,
   },
 });

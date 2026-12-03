@@ -17,8 +17,9 @@ import { importSeedProgram } from '../../core/db/seed';
 import { ThemePreference } from '../../core/models/entities';
 import { RootStackParamList } from '../../navigation/types';
 import { Divider } from '../../shared/components/Divider';
+import { SectionLabel } from '../../shared/components/SectionLabel';
 import { strings } from '../../shared/strings/it';
-import { spacing, typography } from '../../shared/theme/tokens';
+import { radius, spacing, typography } from '../../shared/theme/tokens';
 import { getLocalIsoDate } from '../../shared/utils/date';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
@@ -153,71 +154,71 @@ export function SettingsScreen({ navigation }: Props) {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: insets.bottom + spacing.lg },
+      ]}
     >
-      <View style={styles.section}>
-        <Text style={[typography.small, { color: colors.textMuted }]}>
-          {strings.settings.unitSection}
-        </Text>
+      <SectionLabel>{strings.settings.unitSection}</SectionLabel>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
         <Text
           style={[
             typography.body,
-            { color: colors.textPrimary, marginTop: spacing.xs },
+            styles.cardRow,
+            { color: colors.textPrimary },
           ]}
         >
           {strings.settings.unitValue}
         </Text>
       </View>
 
-      <Divider />
-
-      <View style={styles.section}>
-        <Text style={[typography.small, { color: colors.textMuted }]}>
-          {strings.settings.themeSection}
-        </Text>
-        <View style={styles.themeRow}>
-          {themeOptions.map((opt) => {
-            const active = themePreference === opt.value;
-            return (
-              <Pressable
-                key={opt.value}
-                onPress={() => setThemePreference(opt.value)}
+      <SectionLabel style={styles.sectionGap}>
+        {strings.settings.themeSection}
+      </SectionLabel>
+      <View style={styles.themeRow}>
+        {themeOptions.map((opt) => {
+          const active = themePreference === opt.value;
+          return (
+            <Pressable
+              key={opt.value}
+              onPress={() => setThemePreference(opt.value)}
+              style={[
+                styles.themeChip,
+                {
+                  borderColor: active ? colors.accent : colors.border,
+                  backgroundColor: active
+                    ? colors.highlightBg
+                    : colors.surface,
+                },
+              ]}
+            >
+              <Text
                 style={[
-                  styles.themeChip,
-                  {
-                    borderColor: active ? colors.accent : colors.border,
-                    backgroundColor: active
-                      ? colors.highlightBg
-                      : 'transparent',
-                  },
+                  typography.body,
+                  { color: active ? colors.accent : colors.textPrimary },
                 ]}
               >
-                <Text
-                  style={[
-                    typography.body,
-                    { color: active ? colors.accent : colors.textPrimary },
-                  ]}
-                >
-                  {opt.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                {opt.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
-      <Divider />
-
-      <View style={styles.section}>
-        <Text
-          style={[
-            typography.small,
-            { color: colors.textMuted, marginBottom: spacing.xs },
-          ]}
-        >
-          {strings.settings.backupSection}
-        </Text>
-
+      <SectionLabel style={styles.sectionGap}>
+        {strings.settings.backupSection}
+      </SectionLabel>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
         <Pressable
           onPress={handleExport}
           disabled={busy}
@@ -260,20 +261,30 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  section: {
-    paddingHorizontal: spacing.lg,
+  content: {
+    padding: spacing.lg,
+  },
+  sectionGap: {
+    marginTop: spacing.lg,
+  },
+  card: {
+    borderRadius: radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: spacing.md,
+    overflow: 'hidden',
+  },
+  cardRow: {
     paddingVertical: spacing.md,
   },
   themeRow: {
     flexDirection: 'row',
     gap: spacing.sm,
-    marginTop: spacing.sm,
   },
   themeChip: {
     flex: 1,
     minHeight: spacing.minTouchTarget,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 4,
+    borderRadius: radius.control,
     justifyContent: 'center',
     alignItems: 'center',
   },

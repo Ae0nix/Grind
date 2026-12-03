@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useApp } from '../../core/di/AppContext';
 import { strings } from '../../shared/strings/it';
-import { spacing, typography } from '../../shared/theme/tokens';
+import { radius, spacing, typography } from '../../shared/theme/tokens';
 import { Divider } from '../../shared/components/Divider';
 import { KeyboardAwareSheet } from '../../shared/components/KeyboardAwareSheet';
 
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: spacing.minTouchTarget,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 4,
+    borderRadius: radius.control,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     minHeight: spacing.minTouchTarget,
-    borderRadius: 4,
+    borderRadius: radius.control,
     alignItems: 'center',
     justifyContent: 'center',
   },

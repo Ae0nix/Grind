@@ -16,9 +16,10 @@ import { importSeedProgram } from '../../core/db/seed';
 import { getGridStartIso, toActivityMap } from '../../core/domain/heatmap';
 import { DayActivity } from '../../core/domain/logService';
 import { Day } from '../../core/models/entities';
+import { SectionLabel } from '../../shared/components/SectionLabel';
 import { RootStackParamList } from '../../navigation/types';
 import { strings } from '../../shared/strings/it';
-import { spacing, typography } from '../../shared/theme/tokens';
+import { radius, spacing, typography } from '../../shared/theme/tokens';
 import {
   getLocalIsoDate,
   getLocalWeekday,
@@ -226,14 +227,9 @@ export function DaysHomeScreen({ navigation }: Props) {
           ListHeaderComponent={
             <View>
               <WorkoutHeatmap activity={activityMap} />
-              <Text
-                style={[
-                  styles.sectionLabel,
-                  { color: colors.textMuted },
-                ]}
-              >
-                {strings.days.planSection.toUpperCase()}
-              </Text>
+              <SectionLabel style={styles.sectionLabel}>
+                {strings.days.planSection}
+              </SectionLabel>
             </View>
           }
           renderItem={({ item, index }) => {
@@ -457,12 +453,7 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
   },
   sectionLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.5,
     marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-    marginLeft: spacing.xs,
   },
   dayCard: {
     flexDirection: 'row',
@@ -471,13 +462,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     minHeight: 68,
-    borderRadius: 14,
+    borderRadius: radius.row,
     borderWidth: StyleSheet.hairlineWidth,
   },
   badge: {
     width: 44,
     height: 44,
-    borderRadius: 12,
+    borderRadius: radius.control,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -498,7 +489,7 @@ const styles = StyleSheet.create({
   addCard: {
     marginTop: spacing.sm,
     minHeight: spacing.minTouchTarget + 8,
-    borderRadius: 14,
+    borderRadius: radius.row,
     borderWidth: 1,
     borderStyle: 'dashed',
     justifyContent: 'center',
